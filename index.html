@@ -485,7 +485,7 @@ window.IMO_PDF_ASSETS={"pdfjsModule":"LyoqCiAqIEBsaWNzdGFydCBUaGUgZm9sbG93aW5nIG
         const [yy,mm,dd]=row.date.split('-'),mid=(top-head+bottom)/2;center(page,`${dd}/${mm}/${yy}`,xs[0],mid-4,col[0],10);
         const activity=row.shift?(leave?[row.shift]:[...wrap(`DINAS ${snapshot.person.role||''}`,10,col[1]-12),...wrap(row.shift,10,col[1]-12)]):[];
         activity.forEach((line,n)=>center(page,line,xs[1],mid+(activity.length-1)*8-n*16-4,col[1],10));
-        if(leave){center(page,row.shift,xs[2],mid-4,col[2],11);center(page,row.shift,xs[3],mid-4,col[3],11);}
+        if(leave){if(row.photo?.proof)await drawImage(page,row.photo.data,xs[2]+5,bottom+5,col[2]-10,top-head-bottom-10);else center(page,row.shift,xs[2],mid-4,col[2],11);center(page,row.shift,xs[3],mid-4,col[3],11);}
         else{if(row.photo?.data)await drawImage(page,row.photo.data,xs[2]+5,bottom+5,col[2]-10,top-head-bottom-10);if(docs[copy]?.data)await drawImage(page,docs[copy].data,xs[3]+5,bottom+5,col[3]-10,top-head-bottom-10);}
         if(copies>1)text(page,`Serah terima ${copy+1}/${copies} - ${dd}/${mm}/${yy}`,left,40,9);
         center(page,String(pdf.getPageCount()-2),W-85,40,25,9);
@@ -775,7 +775,7 @@ function renderPeople(){
 }
 function refreshTime(force=false){
   const shift=$('camera-shift').value,input=$('camera-time');setTimeBounds(input,shift);input.readOnly=false;
-  $('start-camera').textContent=isNonDuty(shift)?`Buat template ${shift}`:'Nyalakan kamera';$('upload-photo').disabled=isNonDuty(shift)&&!needsProof(shift);$('upload-photo').textContent=needsProof(shift)?'Unggah bukti cuti':'Unggah foto';
+  $('start-camera').textContent=isNonDuty(shift)?`Buat template ${shift}`:'Nyalakan kamera';$('upload-photo').disabled=isNonDuty(shift)&&!needsProof(shift);$('upload-photo').textContent=needsProof(shift)?'Unggah bukti cuti':'Unggah foto';$('upload-photo').className=needsProof(shift)?'primary':'secondary';$('start-camera').className=needsProof(shift)?'secondary':'primary';
   if(!shiftRange(shift)){$('time-hint').textContent='Pilih dinas untuk menyesuaikan jam.';$('mini-time').value='';$('mini-time').disabled=true;updateMiniReady();return;}
   if(force)state.timeManual=false;
   if(!state.timeManual){const now=clockTime(new Date());if(inShift(now,shift))input.value=now;else if(force||!input.value||!inShift(input.value,shift))input.value=randomTime(shift);}
@@ -928,7 +928,7 @@ async function downloadMonthlyPdf(buttonId='download-report'){
 }
 function monthExportSnapshot(){
   const month=key(state.month).slice(0,7),p=person(state.rosterPerson)||{name:'',nipp:'',role:''};
-  const rows=monthDays(state.month.getFullYear(),state.month.getMonth()).map(date=>{const saved=schedule(date),photo=latestDatePhoto(date);return {date,day:dateLabel(parseDate(date),{weekday:'long'}),shift:saved?.shift||photo?.shift||'',photo:photo?{id:photo.id,data:photo.data,source:photo.source,created:photo.created,printedAt:photo.printedAt}:null,handovers:handoverRows(date).map(row=>({...row})),file:photo?`foto/${date}-${stationSlug({name:photo.shift})}.jpg`:''};});
+  const rows=monthDays(state.month.getFullYear(),state.month.getMonth()).map(date=>{const saved=schedule(date),photo=latestDatePhoto(date);return {date,day:dateLabel(parseDate(date),{weekday:'long'}),shift:saved?.shift||photo?.shift||'',photo:photo?{id:photo.id,data:photo.data,source:photo.source,proof:!!photo.attachment&&photo.data===photo.attachment,created:photo.created,printedAt:photo.printedAt}:null,handovers:handoverRows(date).map(row=>({...row})),file:photo?`foto/${date}-${stationSlug({name:photo.shift})}.jpg`:''};});
   const photos=rows.filter(row=>row.photo&&row.photo.source!=='leave').length,leave=rows.filter(row=>row.photo?.source==='leave').length;
   return {month,title:monthLabel(),station:{...currentStation()},person:{...p},smartcards:monthlyCardSnapshot(p.id),rows,stats:{photos,leave,ready:photos+leave,empty:rows.length-photos-leave,total:rows.length}};
 }
